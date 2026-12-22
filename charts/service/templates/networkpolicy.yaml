@@ -2,7 +2,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "service.name" $ }}-ingress
+  name: {{ include "service.fullname" $ }}-ingress
   labels:
     {{- include "service.labels" $ | nindent 4 }}
 spec:
@@ -14,7 +14,7 @@ spec:
   ingress:
     - from:
         {{- range . }}
-        {{- include "service.peer" . | trim | nindent 8 }}
+        {{- include "service.peer" . | nindent 8 }}
         {{- end }}
       ports:
         - protocol: TCP
@@ -25,7 +25,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "service.name" . }}-gateway
+  name: {{ include "service.fullname" . }}-gateway
   labels:
     {{- include "service.labels" . | nindent 4 }}
 spec:
@@ -36,7 +36,7 @@ spec:
     - Ingress
   ingress:
     - from:
-        {{- include "service.peer" .Values.route.gateway | trim | nindent 8 }}
+        {{- include "service.peer" .Values.route.gateway | nindent 8 }}
       ports:
         - protocol: TCP
           port: {{ .Values.port }}
@@ -54,7 +54,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "service.name" $ }}-egress
+  name: {{ include "service.fullname" $ }}-egress
   labels:
     {{- include "service.labels" $ | nindent 4 }}
 spec:
@@ -66,7 +66,7 @@ spec:
   egress:
     {{- range . }}
     - to:
-        {{- include "service.peer" . | trim | nindent 8 }}
+        {{- include "service.peer" . | nindent 8 }}
       ports:
         {{- range (required "every networkPolicy.egress entry needs ports" .ports) }}
         - protocol: TCP
@@ -79,7 +79,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "service.name" $ }}-internet
+  name: {{ include "service.fullname" $ }}-internet
   labels:
     {{- include "service.labels" $ | nindent 4 }}
 spec:

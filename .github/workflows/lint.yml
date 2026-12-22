@@ -12,8 +12,42 @@ defaults:
     shell: bash
 
 jobs:
-  lint:
-    name: Lint
+  chart:
+    name: Chart
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
+        with:
+          version: v4.3.3
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.x"
+
+      - uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510  # v2.9.0
+
+      - name: "chart-testing: lint"
+        run: ct lint --config ct.yaml
+
+      - name: "helm-unittest"
+        run: docker run --rm --volume "$PWD:/apps" helmunittest/helm-unittest:4.3.2-1.3.0@sha256:417b0cd795f7448a0489d4434997b032074a8c89268abc35f37a334621dd224e charts/service
+
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376  # v1.15.2
+        with:
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+
+      - name: Gateway API CRDs
+        run: kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/standard-install.yaml
+
+      - name: "chart-testing: install"
+        run: ct install --config ct.yaml
+
+  repository:
+    name: Repository
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -21,58 +55,21 @@ jobs:
           fetch-depth: 0
 
       - name: Install tools
-        id: install
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           cd "$RUNNER_TEMP"
-          curl -fsSLo helm.tar.gz https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
-          curl -fsSLo kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
           curl -fsSLo actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           curl -fsSLo gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           sha256sum -c - <<'SUMS'
-          6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  helm.tar.gz
-          9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kubeconform.tar.gz
           8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz
           551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz
           SUMS
-          tar -xzf helm.tar.gz -C bin --strip-components=1 linux-amd64/helm
-          tar -xzf kubeconform.tar.gz -C bin kubeconform
           tar -xzf actionlint.tar.gz -C bin actionlint
           tar -xzf gitleaks.tar.gz -C bin gitleaks
-          python3 -m venv lint
-          lint/bin/pip install --quiet yamllint==1.38.0
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          echo "$RUNNER_TEMP/lint/bin" >> "$GITHUB_PATH"
-
-      - name: "YAML: yamllint"
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: yamllint --strict .
-
-      - name: "Chart: lint, render, validate"
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: test/render.sh
-
-      - name: "Chart: version bumped"
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if git diff --quiet "$BASE" HEAD -- charts/service; then
-            echo "chart unchanged"
-            exit 0
-          fi
-          old=$(git show "$BASE:charts/service/Chart.yaml" 2>/dev/null | sed -n "s/^version: *//p" || true)
-          new=$(sed -n "s/^version: *//p" charts/service/Chart.yaml)
-          if [ -n "$old" ] && [ "$old" = "$new" ]; then
-            echo "::error file=charts/service/Chart.yaml::Chart changed but version is still $new"
-            exit 1
-          fi
-          echo "version ${old:-none} -> $new"
 
       - name: "Workflows: actionlint"
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: actionlint
 
       - name: "Secrets: gitleaks"
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: gitleaks git --redact --no-banner .

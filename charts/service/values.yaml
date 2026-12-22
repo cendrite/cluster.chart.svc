@@ -1,3 +1,6 @@
+nameOverride: ""
+fullnameOverride: ""
+
 image:
   registry: ghcr.io/cendrite
   repository: ""
@@ -7,7 +10,15 @@ image:
 
 imagePullSecrets: []
 
-replicas: 2
+replicaCount: 2
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podSecurityContext: {}
 
 port: 8080
 
@@ -38,13 +49,12 @@ persistence:
   mountPath: /data
   size: 10Gi
   storageClass: hcloud-volumes
-  fsGroup: null
 
 autoscaling:
   enabled: false
   minReplicas: 2
   maxReplicas: 4
-  cpuUtilization: 80
+  targetCPUUtilizationPercentage: 80
 
 data:
   namespace: cendrite-data

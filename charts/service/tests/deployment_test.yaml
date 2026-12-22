@@ -1,0 +1,108 @@
+suite: deployment
+templates:
+  - deployment.yaml
+set:
+  nameOverride: example
+  image:
+    tag: 1.0.0
+tests:
+  - it: names resources and labels after nameOverride
+    release:
+      name: example
+    asserts:
+      - equal:
+          path: metadata.name
+          value: example
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: example
+            app.kubernetes.io/instance: example
+  - it: uses the cendrite registry and the service name as image
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/cendrite/example:1.0.0
+  - it: pins the image by digest when given
+    set:
+      image:
+        digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/cendrite/example:1.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - it: enforces the security baseline
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+  - it: keeps the baseline when podSecurityContext is set
+    set:
+      podSecurityContext:
+        runAsUser: 1000
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+  - it: probes the health endpoints by default
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /health/live
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health/ready
+  - it: falls back to a TCP probe without a path
+    set:
+      probes:
+        liveness:
+          path: ""
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket
+  - it: omits replicas when autoscaling
+    set:
+      autoscaling:
+        enabled: true
+    asserts:
+      - notExists:
+          path: spec.replicas
+  - it: mounts the volume and recreates pods with persistence
+    set:
+      replicaCount: 1
+      podSecurityContext:
+        fsGroup: 1000
+      persistence:
+        enabled: true
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 1000
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: data
+            mountPath: /data

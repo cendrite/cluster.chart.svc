@@ -20,6 +20,7 @@ The Helm chart `service`, which deploys one Cendrite service. Every service uses
 A service usually sets only this:
 
 ```yaml
+nameOverride: <service>
 image:
   tag: <version>
 data:
@@ -30,15 +31,18 @@ data:
 envFromSecrets: [<secret>]
 ```
 
+`nameOverride` names the service: resource names, the `app.kubernetes.io/name` label and the image repository follow it (the chart is built on Helm's starter chart, `helm create`).
+
 Defaults, overridable per service:
 
 | Value | Default |
 |---|---|
-| `image.registry` / `image.repository` | `ghcr.io/cendrite` / the release name |
-| `replicas` | `2` |
+| `image.registry` / `image.repository` | `ghcr.io/cendrite` / the service name |
+| `replicaCount` | `2` |
 | `port` | `8080` |
 | `probes.liveness.path` / `probes.readiness.path` | `/health/live` / `/health/ready` (empty: check that the port accepts connections) |
 | `resources` | requests `10m` / `128Mi`, limit `256Mi` |
+| `serviceAccount.automount` | `false` |
 | `data.namespace` | `cendrite-data` |
 | `data.postgres` / `rabbitmq` / `valkey` | off; on opens egress to Postgres `5432`, RabbitMQ `5672`, Valkey (HAProxy) `6379` |
 | `route.gateway` | `traefik-gateway` in `ingress`, pods `app.kubernetes.io/name: traefik` |
@@ -51,6 +55,10 @@ Other values:
 image:
   digest: sha256:<digest>
 imagePullSecrets: [<secret>]
+podSecurityContext:
+  runAsUser: <uid>
+  runAsGroup: <gid>
+  fsGroup: <gid>
 env:
   <NAME>: <value>
 envFromConfigMaps: [<configmap>]
@@ -74,20 +82,28 @@ persistence:
   enabled: true
   mountPath: /data
   size: 10Gi
-  fsGroup: <group id of the container user>
 ```
 
-`persistence` gives the service its own `ReadWriteOnce` volume. Such a volume attaches to one node at a time, so it requires `replicas: 1`, no autoscaling, and deploys replace the pod instead of rolling (`Recreate`). `fsGroup` is the group of the container's user, so it can write to the volume. The volume is kept when the release is removed.
+The pod always runs as non-root with the `RuntimeDefault` seccomp profile; `podSecurityContext` only sets user, group and `fsGroup`.
+
+`persistence` gives the service its own `ReadWriteOnce` volume. Such a volume attaches to one node at a time, so it requires `replicaCount: 1`, no autoscaling and `podSecurityContext.fsGroup` (so the container user can write), and deploys replace the pod instead of rolling (`Recreate`). The volume is kept when the release is removed.
 
 A connection needs both sides: the caller allows it under `egress` (or `data`), and the target allows the caller (under `ingress` when it uses this chart; Postgres, RabbitMQ and Valkey with a policy next to them in `cluster.gitops`).
 
 ## Testing
 
-```sh
-test/render.sh
-```
+On every pull request:
 
-Lints and renders every `charts/service/ci/*-values.yaml`, validates the output with kubeconform, and checks that invalid values are rejected. The same runs on every pull request.
+- `ct lint` ([chart-testing](https://github.com/helm/chart-testing)): `helm lint` and the values schema against every `charts/service/ci/*-values.yaml`, plus a version increment check
+- [helm-unittest](https://github.com/helm-unittest/helm-unittest): `charts/service/tests/`, including the values that must be rejected
+- `ct install`: installs the chart with every CI values file into a [kind](https://kind.sigs.k8s.io/) cluster and waits for it to become ready. The CI values run [podinfo](https://github.com/stefanprodan/podinfo).
+
+Locally:
+
+```sh
+ct lint --config ct.yaml
+helm unittest charts/service
+```
 
 ## Releasing
 

@@ -1,2 +1,14 @@
 image:
-  tag: 1.0.0
+  registry: ghcr.io/stefanprodan
+  repository: podinfo
+  tag: 7.1.0
+  digest: sha256:74e709ee61beea900601e7ac55e3c5fc3e864ba11b853c4264aa4cbb6087429e
+podSecurityContext:
+  runAsUser: 100
+  runAsGroup: 101
+port: 9898
+probes:
+  liveness:
+    path: /healthz
+  readiness:
+    path: /readyz
