@@ -2,12 +2,12 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "service.name" . }}
+  name: {{ include "service.fullname" . }}
   labels:
     {{- include "service.labels" . | nindent 4 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicas }}
+  replicas: {{ .Values.replicaCount }}
   {{- end }}
   revisionHistoryLimit: 3
   {{- if .Values.persistence.enabled }}
@@ -22,8 +22,8 @@ spec:
       labels:
         {{- include "service.labels" . | nindent 8 }}
     spec:
-      serviceAccountName: {{ include "service.name" . }}
-      automountServiceAccountToken: false
+      serviceAccountName: {{ include "service.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
       enableServiceLinks: false
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -32,13 +32,15 @@ spec:
         {{- end }}
       {{- end }}
       securityContext:
+        {{- with .Values.podSecurityContext }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if .Values.persistence.enabled }}
+        fsGroupChangePolicy: OnRootMismatch
+        {{- end }}
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-        {{- if .Values.persistence.enabled }}
-        fsGroup: {{ .Values.persistence.fsGroup }}
-        fsGroupChangePolicy: OnRootMismatch
-        {{- end }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -47,7 +49,7 @@ spec:
             matchLabels:
               {{- include "service.selectorLabels" . | nindent 14 }}
       containers:
-        - name: {{ include "service.name" . }}
+        - name: {{ .Chart.Name }}
           image: {{ include "service.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
@@ -73,15 +75,15 @@ spec:
             {{- end }}
           {{- end }}
           startupProbe:
-            {{- include "service.probe" .Values.probes.liveness | trim | nindent 12 }}
+            {{- include "service.probe" .Values.probes.liveness | nindent 12 }}
             periodSeconds: 5
             failureThreshold: 24
           livenessProbe:
-            {{- include "service.probe" .Values.probes.liveness | trim | nindent 12 }}
+            {{- include "service.probe" .Values.probes.liveness | nindent 12 }}
             periodSeconds: 10
             failureThreshold: 3
           readinessProbe:
-            {{- include "service.probe" .Values.probes.readiness | trim | nindent 12 }}
+            {{- include "service.probe" .Values.probes.readiness | nindent 12 }}
             periodSeconds: 5
             failureThreshold: 3
           resources:
@@ -109,5 +111,5 @@ spec:
         {{- if .Values.persistence.enabled }}
         - name: data
           persistentVolumeClaim:
-            claimName: {{ include "service.name" . }}
+            claimName: {{ include "service.fullname" . }}
         {{- end }}

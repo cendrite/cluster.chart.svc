@@ -1,19 +1,23 @@
 image:
-  tag: 1.2.3
-  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
-imagePullSecrets:
-  - registry
+  registry: ghcr.io/stefanprodan
+  repository: podinfo
+  tag: 7.1.0
+  digest: sha256:74e709ee61beea900601e7ac55e3c5fc3e864ba11b853c4264aa4cbb6087429e
+podSecurityContext:
+  runAsUser: 100
+  runAsGroup: 101
+port: 9898
+probes:
+  liveness:
+    path: /healthz
+  readiness:
+    path: /readyz
 env:
-  EXAMPLE_TEXT: value
-  EXAMPLE_NUMBER: 42
-envFromConfigMaps:
-  - example-config
-envFromSecrets:
-  - example-secrets
+  PODINFO_UI_MESSAGE: ci
 autoscaling:
   enabled: true
   minReplicas: 2
-  maxReplicas: 6
+  maxReplicas: 3
 data:
   postgres:
     enabled: true

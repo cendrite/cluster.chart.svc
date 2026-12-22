@@ -2,4 +2,4 @@ apiVersion: v2
 name: service
 description: Deploys one Cendrite service with the cluster's security baseline built in.
 type: application
-version: 0.2.0
+version: 0.3.0

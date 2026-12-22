@@ -1,0 +1,16 @@
+suite: labels
+templates:
+  - deployment.yaml
+  - service.yaml
+  - serviceaccount.yaml
+chart:
+  version: 0.2.1+sha256.3693c5d664cd
+set:
+  image:
+    tag: 1.0.0
+tests:
+  - it: keeps helm.sh/chart a valid label when the version carries build metadata
+    asserts:
+      - equal:
+          path: metadata.labels["helm.sh/chart"]
+          value: service-0.2.1_sha256.3693c5d664cd

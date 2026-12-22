@@ -1,0 +1,67 @@
+suite: validation
+templates:
+  - deployment.yaml
+set:
+  image:
+    tag: 1.0.0
+tests:
+  - it: requires an image tag
+    set:
+      image:
+        tag: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: image.tag is required
+  - it: rejects the latest tag
+    set:
+      image:
+        tag: latest
+    asserts:
+      - failedTemplate:
+          errorMessage: image.tag must not be latest
+  - it: rejects a volume with more than one replica
+    set:
+      podSecurityContext:
+        fsGroup: 1000
+      persistence:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: needs replicaCount
+  - it: rejects a volume with autoscaling
+    set:
+      replicaCount: 1
+      podSecurityContext:
+        fsGroup: 1000
+      persistence:
+        enabled: true
+      autoscaling:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: needs replicaCount
+  - it: rejects a volume without fsGroup
+    set:
+      replicaCount: 1
+      persistence:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: needs podSecurityContext.fsGroup
+  - it: rejects a route without hostnames
+    set:
+      route:
+        enabled: true
+        sectionName: example
+    asserts:
+      - failedTemplate:
+          errorMessage: route.hostnames is required when route.enabled
+  - it: rejects a route without listener
+    set:
+      route:
+        enabled: true
+        hostnames:
+          - example.cendrite.com
+    asserts:
+      - failedTemplate:
+          errorPattern: route.sectionName is required
