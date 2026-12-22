@@ -15,7 +15,7 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 
 {{- define "service.image" -}}
-{{- $repository := required "image.repository is required" .Values.image.repository -}}
+{{- $repository := printf "%s/%s" .Values.image.registry (.Values.image.repository | default .Release.Name) -}}
 {{- $tag := required "image.tag is required" .Values.image.tag -}}
 {{- if eq $tag "latest" -}}
 {{- fail "image.tag must not be latest" -}}
@@ -51,4 +51,15 @@ tcpSocket:
     matchLabels:
       {{- toYaml .podLabels | nindent 6 }}
 {{- end }}
+{{- end -}}
+
+{{- define "service.validate" -}}
+{{- if .Values.persistence.enabled -}}
+{{- if or .Values.autoscaling.enabled (ne (int .Values.replicas) 1) -}}
+{{- fail "persistence.enabled needs replicas: 1 and autoscaling off, because the volume attaches to one node at a time" -}}
+{{- end -}}
+{{- if not .Values.persistence.fsGroup -}}
+{{- fail "persistence.fsGroup is required: the group the container's user belongs to, so it can write to the volume" -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}

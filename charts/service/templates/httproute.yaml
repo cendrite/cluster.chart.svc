@@ -2,8 +2,8 @@
 {{- if not .Values.route.hostnames }}
 {{- fail "route.hostnames is required when route.enabled" }}
 {{- end }}
-{{- if not .Values.route.parentRefs }}
-{{- fail "route.parentRefs is required when route.enabled" }}
+{{- if not .Values.route.sectionName }}
+{{- fail "route.sectionName is required when route.enabled: the gateway listener for the hostnames" }}
 {{- end }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -13,7 +13,9 @@ metadata:
     {{- include "service.labels" . | nindent 4 }}
 spec:
   parentRefs:
-    {{- toYaml .Values.route.parentRefs | nindent 4 }}
+    - name: {{ .Values.route.gateway.name }}
+      namespace: {{ .Values.route.gateway.namespace }}
+      sectionName: {{ .Values.route.sectionName }}
   hostnames:
     {{- toYaml .Values.route.hostnames | nindent 4 }}
   rules:

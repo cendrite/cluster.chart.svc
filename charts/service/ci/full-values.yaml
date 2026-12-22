@@ -1,44 +1,38 @@
 image:
-  repository: ghcr.io/cendrite/conduit
   tag: 1.2.3
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 imagePullSecrets:
-  - ghcr
+  - registry
 env:
-  ASPNETCORE_ENVIRONMENT: Production
-  Valkey__Port: 6379
+  EXAMPLE_TEXT: value
+  EXAMPLE_NUMBER: 42
 envFromConfigMaps:
-  - conduit-config
+  - example-config
 envFromSecrets:
-  - conduit-secrets
-probes:
-  liveness:
-    path: /health/live
-  readiness:
-    path: /health/ready
+  - example-secrets
 autoscaling:
   enabled: true
   minReplicas: 2
   maxReplicas: 6
+data:
+  postgres:
+    enabled: true
+  rabbitmq:
+    enabled: true
+  valkey:
+    enabled: true
 networkPolicy:
   ingress:
     - podLabels:
-        app.kubernetes.io/name: relay
+        app.kubernetes.io/name: caller
   egress:
     - podLabels:
-        app.kubernetes.io/name: identity
+        app.kubernetes.io/name: dependency
       ports: [8080]
-    - namespace: cendrite-data
-      podLabels:
-        app.kubernetes.io/name: valkey-haproxy
-      ports: [6379]
   internetEgress:
     ports: [443]
 route:
   enabled: true
   hostnames:
-    - api.c1.cendrite.com
-  parentRefs:
-    - name: traefik-gateway
-      namespace: ingress
-      sectionName: api-c1
+    - example.cendrite.com
+  sectionName: example

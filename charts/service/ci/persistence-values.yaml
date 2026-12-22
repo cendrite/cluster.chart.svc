@@ -1,0 +1,11 @@
+image:
+  tag: 1.0.0
+replicas: 1
+probes:
+  liveness:
+    path: ""
+  readiness:
+    path: ""
+persistence:
+  enabled: true
+  fsGroup: 1000

@@ -1,72 +1,85 @@
 # cluster.chart.svc
 
-The Helm chart `service`, which deploys one Cendrite service. Every service uses the same chart; only its values differ.
+The Helm chart `service`, which deploys one Cendrite service. Every service uses the same chart; only its values differ. Defaults are what is standard for Cendrite (registry, health checks, gateway, data services); nothing in the chart is specific to one service.
 
 ## What it renders
 
 - Deployment: non-root, read-only root filesystem, no capabilities, `RuntimeDefault` seccomp, writable `/tmp` (`emptyDir`), no Kubernetes API token, pods spread over nodes
 - Service on port 80 → the container's `port`
 - ServiceAccount without a token
+- PersistentVolumeClaim mounted at `persistence.mountPath`, when `persistence.enabled`
 - PodDisruptionBudget (one pod down at a time) when more than one replica runs
 - HorizontalPodAutoscaler on CPU, when `autoscaling.enabled`
 - NetworkPolicies for the traffic listed in `networkPolicy` (the namespace denies everything else)
-- HTTPRoute on the Traefik gateway, when `route.enabled`, plus a policy that lets Traefik reach the pods
+- HTTPRoute on the Traefik gateway, when `route.enabled`, plus a policy that lets Traefik reach the service
 
 `values.schema.json` rejects unknown keys and wrong types; the templates reject a missing image and the `latest` tag.
 
 ## Values
 
+A service usually sets only this:
+
 ```yaml
 image:
-  repository: ghcr.io/cendrite/<service>
   tag: <version>
-  digest: sha256:<digest>
-imagePullSecrets: [<secret>]
-replicas: 2
-port: 8080
-env:
-  <NAME>: <value>
+data:
+  postgres:
+    enabled: true
+  valkey:
+    enabled: true
 envFromSecrets: [<secret>]
-envFromConfigMaps: [<configmap>]
-probes:
-  liveness:
-    path: /health/live
-  readiness:
-    path: /health/ready
-resources:
-  requests:
-    cpu: 10m
-    memory: 128Mi
-  limits:
-    memory: 256Mi
-autoscaling:
-  enabled: true
-  minReplicas: 2
-  maxReplicas: 4
-  cpuUtilization: 80
-networkPolicy:
-  ingress:
-    - podLabels:
-        app.kubernetes.io/name: <caller in the same namespace>
-  egress:
-    - namespace: cendrite-data
-      podLabels:
-        cnpg.io/cluster: postgres
-      ports: [5432]
-  internetEgress:
-    ports: [443]
-route:
-  enabled: true
-  hostnames: [api.c1.cendrite.com]
-  parentRefs:
-    - name: traefik-gateway
-      namespace: ingress
-      sectionName: api-c1
 ```
 
-Without a probe `path`, the probes check that the port accepts connections.
+Defaults, overridable per service:
 
-A connection needs both sides: the caller lists the target under `egress`, the target lists the caller under `ingress` (or, for Postgres, RabbitMQ and Valkey, a policy next to them in `cluster.gitops`).
+| Value | Default |
+|---|---|
+| `image.registry` / `image.repository` | `ghcr.io/cendrite` / the release name |
+| `replicas` | `2` |
+| `port` | `8080` |
+| `probes.liveness.path` / `probes.readiness.path` | `/health/live` / `/health/ready` (empty: check that the port accepts connections) |
+| `resources` | requests `10m` / `128Mi`, limit `256Mi` |
+| `data.namespace` | `cendrite-data` |
+| `data.postgres` / `rabbitmq` / `valkey` | off; on opens egress to Postgres `5432`, RabbitMQ `5672`, Valkey (HAProxy) `6379` |
+| `route.gateway` | `traefik-gateway` in `ingress`, pods `app.kubernetes.io/name: traefik` |
+| `persistence.storageClass` | `hcloud-volumes` |
+| `autoscaling.enabled` | `false` |
+
+Other values:
+
+```yaml
+image:
+  digest: sha256:<digest>
+imagePullSecrets: [<secret>]
+env:
+  <NAME>: <value>
+envFromConfigMaps: [<configmap>]
+networkPolicy:
+  ingress:
+    - namespace: <namespace, empty for the same namespace>
+      podLabels:
+        <label>: <value>
+  egress:
+    - namespace: <namespace, empty for the same namespace>
+      podLabels:
+        <label>: <value>
+      ports: [<port>]
+  internetEgress:
+    ports: [<port>]
+route:
+  enabled: true
+  hostnames: [<hostname>]
+  sectionName: <gateway listener>
+persistence:
+  enabled: true
+  mountPath: /data
+  size: 10Gi
+  fsGroup: <group id of the container user>
+```
+
+`persistence` gives the service its own `ReadWriteOnce` volume. Such a volume attaches to one node at a time, so it requires `replicas: 1`, no autoscaling, and deploys replace the pod instead of rolling (`Recreate`). `fsGroup` is the group of the container's user, so it can write to the volume. The volume is kept when the release is removed.
+
+A connection needs both sides: the caller allows it under `egress` (or `data`), and the target allows the caller (under `ingress` when it uses this chart; Postgres, RabbitMQ and Valkey with a policy next to them in `cluster.gitops`).
 
 ## Testing
 
