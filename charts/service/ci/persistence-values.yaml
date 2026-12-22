@@ -1,0 +1,8 @@
+image:
+  repository: ghcr.io/cendrite/relay
+  tag: 1.0.0
+replicas: 1
+persistence:
+  enabled: true
+  mountPath: /data/files
+  fsGroup: 1654

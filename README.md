@@ -7,6 +7,7 @@ The Helm chart `service`, which deploys one Cendrite service. Every service uses
 - Deployment: non-root, read-only root filesystem, no capabilities, `RuntimeDefault` seccomp, writable `/tmp` (`emptyDir`), no Kubernetes API token, pods spread over nodes
 - Service on port 80 → the container's `port`
 - ServiceAccount without a token
+- PersistentVolumeClaim (Hetzner volume) mounted at `persistence.mountPath`, when `persistence.enabled`
 - PodDisruptionBudget (one pod down at a time) when more than one replica runs
 - HorizontalPodAutoscaler on CPU, when `autoscaling.enabled`
 - NetworkPolicies for the traffic listed in `networkPolicy` (the namespace denies everything else)
@@ -39,8 +40,13 @@ resources:
     memory: 128Mi
   limits:
     memory: 256Mi
+persistence:
+  enabled: false
+  mountPath: /data/files
+  size: 10Gi
+  fsGroup: 1654
 autoscaling:
-  enabled: true
+  enabled: false
   minReplicas: 2
   maxReplicas: 4
   cpuUtilization: 80
@@ -65,6 +71,10 @@ route:
 ```
 
 Without a probe `path`, the probes check that the port accepts connections.
+
+`autoscaling` is off by default.
+
+`persistence` gives the service its own Hetzner volume. A volume attaches to one node at a time, so it requires `replicas: 1`, no autoscaling, and deploys replace the pod instead of rolling (`Recreate`). `fsGroup` is the group of the container's user, so it can write to the volume (1654 in the .NET images). The volume is kept when the release is removed.
 
 A connection needs both sides: the caller lists the target under `egress`, the target lists the caller under `ingress` (or, for Postgres, RabbitMQ and Valkey, a policy next to them in `cluster.gitops`).
 

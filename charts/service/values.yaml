@@ -32,6 +32,13 @@ resources:
 tmp:
   sizeLimit: 64Mi
 
+persistence:
+  enabled: false
+  mountPath: /data
+  size: 10Gi
+  storageClass: hcloud-volumes
+  fsGroup: null
+
 autoscaling:
   enabled: false
   minReplicas: 2

@@ -52,3 +52,14 @@ tcpSocket:
       {{- toYaml .podLabels | nindent 6 }}
 {{- end }}
 {{- end -}}
+
+{{- define "service.validate" -}}
+{{- if .Values.persistence.enabled -}}
+{{- if or .Values.autoscaling.enabled (ne (int .Values.replicas) 1) -}}
+{{- fail "persistence.enabled needs replicas: 1 and autoscaling off, because the volume attaches to one node at a time" -}}
+{{- end -}}
+{{- if not .Values.persistence.fsGroup -}}
+{{- fail "persistence.fsGroup is required: the group the container's user belongs to, so it can write to the volume" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
