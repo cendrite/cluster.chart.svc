@@ -285,16 +285,12 @@
         "gateway": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "podLabels"
-          ],
           "properties": {
             "namespace": {
               "type": "string"
             },
             "podLabels": {
               "type": "object",
-              "minProperties": 1,
               "additionalProperties": {
                 "type": "string"
               }

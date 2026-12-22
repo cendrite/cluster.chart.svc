@@ -1,3 +1,3 @@
 image:
-  repository: ghcr.io/cendrite/example
+  repository: registry.example.com/app
   tag: 1.0.0

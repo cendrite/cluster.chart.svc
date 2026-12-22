@@ -36,7 +36,7 @@ persistence:
   enabled: false
   mountPath: /data
   size: 10Gi
-  storageClass: hcloud-volumes
+  storageClass: ""
   fsGroup: null
 
 autoscaling:
@@ -56,6 +56,5 @@ route:
   hostnames: []
   parentRefs: []
   gateway:
-    namespace: ingress
-    podLabels:
-      app.kubernetes.io/name: traefik
+    namespace: ""
+    podLabels: {}

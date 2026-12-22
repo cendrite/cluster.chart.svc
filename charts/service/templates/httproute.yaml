@@ -5,6 +5,9 @@
 {{- if not .Values.route.parentRefs }}
 {{- fail "route.parentRefs is required when route.enabled" }}
 {{- end }}
+{{- if not .Values.route.gateway.podLabels }}
+{{- fail "route.gateway.podLabels is required when route.enabled: the labels of the gateway's pods, so they may reach the service" }}
+{{- end }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

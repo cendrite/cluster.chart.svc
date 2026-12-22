@@ -34,10 +34,11 @@ reject "malformed digest" "${minimal[@]}" --set image.digest=abc
 reject "egress without ports" "${minimal[@]}" --set 'networkPolicy.egress[0].podLabels.app=x'
 reject "route without hostnames" "${minimal[@]}" --set route.enabled=true --set 'route.parentRefs[0].name=gateway'
 reject "route without parentRefs" "${minimal[@]}" --set route.enabled=true --set 'route.hostnames[0]=example.com'
+reject "route without gateway labels" "${minimal[@]}" --set route.enabled=true --set 'route.hostnames[0]=example.com' --set 'route.parentRefs[0].name=gateway'
 reject "probe path without leading slash" "${minimal[@]}" --set probes.liveness.path=health
 reject "no memory limit" "${minimal[@]}" --set resources.limits.memory=null
-reject "volume with two replicas" "${minimal[@]}" --set persistence.enabled=true --set persistence.fsGroup=1654
-reject "volume with autoscaling" "${minimal[@]}" --set replicas=1 --set persistence.enabled=true --set persistence.fsGroup=1654 --set autoscaling.enabled=true
+reject "volume with two replicas" "${minimal[@]}" --set persistence.enabled=true --set persistence.fsGroup=1000
+reject "volume with autoscaling" "${minimal[@]}" --set replicas=1 --set persistence.enabled=true --set persistence.fsGroup=1000 --set autoscaling.enabled=true
 reject "volume without fsGroup" "${minimal[@]}" --set replicas=1 --set persistence.enabled=true
 
 exit "$failed"
