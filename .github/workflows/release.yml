@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - charts/**
+
+permissions:
+  contents: write
+  packages: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REGISTRY: oci://ghcr.io/cendrite/charts
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install Helm
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo helm.tar.gz https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
+          echo "6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  helm.tar.gz" | sha256sum -c -
+          tar -xzf helm.tar.gz -C bin --strip-components=1 linux-amd64/helm
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+
+      - name: Publish
+        run: |
+          version=$(sed -n "s/^version: *//p" charts/service/Chart.yaml)
+          if helm show chart "$REGISTRY/service" --version "$version" >/dev/null 2>&1; then
+            echo "service $version is already published"
+            exit 0
+          fi
+          helm package charts/service --destination "$RUNNER_TEMP"
+          helm push "$RUNNER_TEMP/service-$version.tgz" "$REGISTRY"
+          git tag "service-$version"
+          git push origin "service-$version"
