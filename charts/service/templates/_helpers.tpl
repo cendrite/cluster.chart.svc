@@ -15,7 +15,7 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 
 {{- define "service.image" -}}
-{{- $repository := required "image.repository is required" .Values.image.repository -}}
+{{- $repository := printf "%s/%s" .Values.image.registry (.Values.image.repository | default .Release.Name) -}}
 {{- $tag := required "image.tag is required" .Values.image.tag -}}
 {{- if eq $tag "latest" -}}
 {{- fail "image.tag must not be latest" -}}

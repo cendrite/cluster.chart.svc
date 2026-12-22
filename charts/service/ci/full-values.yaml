@@ -1,5 +1,4 @@
 image:
-  repository: registry.example.com/app
   tag: 1.2.3
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 imagePullSecrets:
@@ -8,18 +7,20 @@ env:
   EXAMPLE_TEXT: value
   EXAMPLE_NUMBER: 42
 envFromConfigMaps:
-  - app-config
+  - example-config
 envFromSecrets:
-  - app-secrets
-probes:
-  liveness:
-    path: /health/live
-  readiness:
-    path: /health/ready
+  - example-secrets
 autoscaling:
   enabled: true
   minReplicas: 2
   maxReplicas: 6
+data:
+  postgres:
+    enabled: true
+  rabbitmq:
+    enabled: true
+  valkey:
+    enabled: true
 networkPolicy:
   ingress:
     - podLabels:
@@ -28,21 +29,10 @@ networkPolicy:
     - podLabels:
         app.kubernetes.io/name: dependency
       ports: [8080]
-    - namespace: other
-      podLabels:
-        app.kubernetes.io/name: database
-      ports: [5432]
   internetEgress:
     ports: [443]
 route:
   enabled: true
   hostnames:
-    - app.example.com
-  parentRefs:
-    - name: gateway
-      namespace: gateway-system
-      sectionName: https
-  gateway:
-    namespace: gateway-system
-    podLabels:
-      app.kubernetes.io/name: gateway
+    - example.cendrite.com
+  sectionName: example

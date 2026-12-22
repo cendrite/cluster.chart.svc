@@ -10,7 +10,6 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "repository",
         "tag"
       ],
       "properties": {
@@ -30,6 +29,10 @@
             "Always",
             "Never"
           ]
+        },
+        "registry": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -273,24 +276,24 @@
             "type": "string"
           }
         },
-        "parentRefs": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "name"
-            ]
-          }
+        "sectionName": {
+          "type": "string"
         },
         "gateway": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
             "namespace": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "podLabels": {
               "type": "object",
+              "minProperties": 1,
               "additionalProperties": {
                 "type": "string"
               }
@@ -322,6 +325,79 @@
             "null"
           ],
           "minimum": 1
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "postgres": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "podLabels": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
+        },
+        "rabbitmq": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "podLabels": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
+        },
+        "valkey": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "podLabels": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
         }
       }
     }

@@ -1,4 +1,5 @@
 image:
+  registry: ghcr.io/cendrite
   repository: ""
   tag: ""
   digest: ""
@@ -18,9 +19,9 @@ envFromConfigMaps: []
 
 probes:
   liveness:
-    path: ""
+    path: /health/live
   readiness:
-    path: ""
+    path: /health/ready
 
 resources:
   requests:
@@ -36,7 +37,7 @@ persistence:
   enabled: false
   mountPath: /data
   size: 10Gi
-  storageClass: ""
+  storageClass: hcloud-volumes
   fsGroup: null
 
 autoscaling:
@@ -44,6 +45,24 @@ autoscaling:
   minReplicas: 2
   maxReplicas: 4
   cpuUtilization: 80
+
+data:
+  namespace: cendrite-data
+  postgres:
+    enabled: false
+    podLabels:
+      cnpg.io/cluster: postgres
+    port: 5432
+  rabbitmq:
+    enabled: false
+    podLabels:
+      app.kubernetes.io/name: rabbitmq
+    port: 5672
+  valkey:
+    enabled: false
+    podLabels:
+      app.kubernetes.io/name: valkey-haproxy
+    port: 6379
 
 networkPolicy:
   ingress: []
@@ -54,7 +73,9 @@ networkPolicy:
 route:
   enabled: false
   hostnames: []
-  parentRefs: []
+  sectionName: ""
   gateway:
-    namespace: ""
-    podLabels: {}
+    name: traefik-gateway
+    namespace: ingress
+    podLabels:
+      app.kubernetes.io/name: traefik

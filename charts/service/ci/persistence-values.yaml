@@ -1,9 +1,11 @@
 image:
-  repository: registry.example.com/app
   tag: 1.0.0
 replicas: 1
+probes:
+  liveness:
+    path: ""
+  readiness:
+    path: ""
 persistence:
   enabled: true
-  mountPath: /data
-  storageClass: example
   fsGroup: 1000

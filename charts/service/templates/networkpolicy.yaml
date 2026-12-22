@@ -41,7 +41,15 @@ spec:
         - protocol: TCP
           port: {{ .Values.port }}
 {{- end }}
-{{- with .Values.networkPolicy.egress }}
+{{- $egress := list }}
+{{- range $name := list "postgres" "rabbitmq" "valkey" }}
+{{- $svc := index $.Values.data $name }}
+{{- if $svc.enabled }}
+{{- $egress = append $egress (dict "namespace" $.Values.data.namespace "podLabels" $svc.podLabels "ports" (list $svc.port)) }}
+{{- end }}
+{{- end }}
+{{- $egress = concat $egress .Values.networkPolicy.egress }}
+{{- with $egress }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
