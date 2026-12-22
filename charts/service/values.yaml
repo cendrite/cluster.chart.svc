@@ -1,0 +1,54 @@
+image:
+  repository: ""
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+replicas: 2
+
+port: 8080
+
+env: {}
+
+envFromSecrets: []
+
+envFromConfigMaps: []
+
+probes:
+  liveness:
+    path: ""
+  readiness:
+    path: ""
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+tmp:
+  sizeLimit: 64Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  cpuUtilization: 80
+
+networkPolicy:
+  ingress: []
+  egress: []
+  internetEgress:
+    ports: []
+
+route:
+  enabled: false
+  hostnames: []
+  parentRefs: []
+  gateway:
+    namespace: ingress
+    podLabels:
+      app.kubernetes.io/name: traefik
